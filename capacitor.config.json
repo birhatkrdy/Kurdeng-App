@@ -1,0 +1,12 @@
+{
+  "appId": "com.kurdeng.app",
+  "appName": "Kurdeng",
+  "webDir": "www",
+  "backgroundColor": "#07080c",
+  "ios": { "contentInset": "never", "backgroundColor": "#07080c" },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true },
+    "SplashScreen": { "launchShowDuration": 800, "backgroundColor": "#07080c", "showSpinner": false },
+    "StatusBar": { "style": "DARK", "backgroundColor": "#07080c" }
+  }
+}

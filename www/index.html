@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<title>Kurdeng</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="logo" dir="ltr"><span>kurd</span><b>eng</b></div>
+  <div class="net" id="net" hidden>بێ ئینتەرنێت</div>
+</header>
+
+<main>
+  <!-- TRANSLATE -->
+  <section class="page active" id="p-translate">
+    <div class="langs">
+      <button class="lang" id="srcBtn"></button>
+      <button class="swap" id="swap" aria-label="گوهۆڕین">
+        <svg viewBox="0 0 24 24"><path d="M4 8h13l-4-4M20 16H7l4 4"/></svg>
+      </button>
+      <button class="lang" id="tgtBtn"></button>
+    </div>
+
+    <div class="box">
+      <textarea id="input" dir="auto" maxlength="500" placeholder="تێکستی ل ڤێرێ بنڤیسە..."></textarea>
+      <div class="row">
+        <span class="count" id="count">0/500</span>
+        <button class="ghost" id="clear">پاقژکرن</button>
+      </div>
+    </div>
+
+    <button class="cta" id="go"><span>وەرگێڕە</span></button>
+
+    <div class="box out" id="outBox" hidden>
+      <div class="out-lang" id="outLang"></div>
+      <div class="output" id="output"></div>
+      <div class="row tools">
+        <button class="tool" id="copy">کۆپی</button>
+        <button class="tool" id="share">پارڤەکرن</button>
+        <button class="tool" id="fav">☆ پاراستن</button>
+      </div>
+    </div>
+    <p class="hint" id="hint"></p>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="page" id="p-history">
+    <div class="ph"><h2>تۆمار</h2><button class="ghost" id="clearHist">ژێبرن</button></div>
+    <div id="histList" class="list"></div>
+  </section>
+
+  <!-- SAVED -->
+  <section class="page" id="p-saved">
+    <div class="ph"><h2>پاراستی</h2></div>
+    <div id="savedList" class="list"></div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="page" id="p-about">
+    <div class="about">
+      <div class="logo big" dir="ltr"><span>kurd</span><b>eng</b></div>
+      <h2>کوردینگ</h2>
+      <p>خزمەتا زمانێ کوردی ب دیجیتالی.<br>وەرگێڕان ژ کوردی و بۆ کوردی، ب گەلەک زمانان.<br>هەر دەم ب خۆڕایی.</p>
+      <a class="cta small" href="https://wargeran.com" target="_blank">wargeran.com</a>
+      <p class="muted">ژ لایێ birhatkrd ڤە هاتیە چێکرن</p>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button data-p="p-translate" class="on"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8M13 21l4-9 4 9M14.5 18h5"/></svg>وەرگێڕان</button>
+  <button data-p="p-history"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 3"/></svg>تۆمار</button>
+  <button data-p="p-saved"><svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>پاراستی</button>
+  <button data-p="p-about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>دەربارە</button>
+</nav>
+
+<!-- language sheet -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-in">
+    <div class="grab"></div>
+    <input id="lsearch" placeholder="ل زمانەکی بگەڕێ...">
+    <div id="llist" class="llist"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
