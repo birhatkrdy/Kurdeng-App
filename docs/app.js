@@ -198,3 +198,5 @@ window.addEventListener('online', net); window.addEventListener('offline', net);
 renderLangs(); count(); net();
 try { P.SplashScreen && P.SplashScreen.hide(); } catch {}
 try { P.StatusBar && P.StatusBar.setStyle({ style: 'DARK' }); } catch {}
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').catch(() => {}); }

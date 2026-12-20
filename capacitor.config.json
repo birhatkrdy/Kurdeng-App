@@ -1,7 +1,7 @@
 {
   "appId": "com.kurdeng.app",
   "appName": "Kurdeng",
-  "webDir": "www",
+  "webDir": "docs",
   "backgroundColor": "#07080c",
   "ios": { "contentInset": "never", "backgroundColor": "#07080c" },
   "plugins": {
