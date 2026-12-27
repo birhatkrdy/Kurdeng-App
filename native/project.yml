@@ -28,7 +28,7 @@ targets:
         UILaunchScreen:
           UIColorName: LaunchBG
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        UIAppFonts: [Vazirmatn-Regular.ttf, Vazirmatn-Medium.ttf, Vazirmatn-Bold.ttf]
+        UIAppFonts: [Rabar_040.ttf, Rabar_041.ttf, Rabar_044.ttf, Rabar_042.ttf, Rabar_043.ttf]
 schemes:
   Kurdeng:
     build:

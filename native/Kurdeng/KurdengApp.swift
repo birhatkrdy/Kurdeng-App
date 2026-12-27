@@ -4,12 +4,14 @@ import SwiftUI
 struct KurdengApp: App {
     @StateObject private var store = Store()
     @AppStorage("dark") private var dark = false
+    @AppStorage("ui") private var ui = 0
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(store)
-                .environment(\.layoutDirection, .rightToLeft)
+                .environment(\.layoutDirection, UI.rtl ? .rightToLeft : .leftToRight)
+                .id(ui)
                 .preferredColorScheme(dark ? .dark : .light)
                 .tint(Theme.green)
         }
@@ -25,6 +27,7 @@ struct RootView: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             Theme.bg.ignoresSafeArea()
+            Silk()
             Group {
                 switch tab {
                 case .profile: ProfileView()
@@ -37,7 +40,7 @@ struct RootView: View {
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .fullScreenCover(isPresented: $showWords) {
-            WordsView().environment(\.layoutDirection, .rightToLeft)
+            WordsView().environment(\.layoutDirection, UI.rtl ? .rightToLeft : .leftToRight)
         }
     }
 }
@@ -47,7 +50,7 @@ struct TabBar: View {
 
     var body: some View {
         HStack(alignment: .bottom) {
-            side(.profile, "person.crop.circle", "پروفایل")
+            side(.profile, "person.crop.circle", T("tab.profile"))
             Button { select(.translate) } label: {
                 VStack(spacing: 4) {
                     KMark()
@@ -55,12 +58,12 @@ struct TabBar: View {
                         .frame(width: 64, height: 64)
                         .background(Circle().fill(Theme.gradient))
                         .shadow(color: Theme.green.opacity(0.45), radius: 10, y: 4)
-                    Text("وەرگێران").font(.kurdeng(12, .medium)).foregroundStyle(Theme.green)
+                    Text(T("tab.tr")).font(.kurdeng(12, .medium)).foregroundStyle(Theme.green)
                 }
             }
             .frame(maxWidth: .infinity)
             .offset(y: -6)
-            side(.menu, "line.3.horizontal", "مینو")
+            side(.menu, "line.3.horizontal", T("tab.menu"))
         }
         .buttonStyle(Press())
         .padding(.horizontal, 14)

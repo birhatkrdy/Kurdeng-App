@@ -51,7 +51,7 @@ enum API {
     }
 
     static func message(_ e: Error) -> String {
-        if case APIError.offline = e { return "ئینتەرنێت نینە" }
-        return "خەلەتیەک چێبوو، دووبارە تاقی بکە"
+        if case APIError.offline = e { return T("off") }
+        return T("err")
     }
 }

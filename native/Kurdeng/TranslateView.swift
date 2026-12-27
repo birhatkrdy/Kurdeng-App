@@ -14,6 +14,7 @@ struct TranslateView: View {
     @State private var toast: String?
     @State private var picking: Side?
     @State private var showAds = false
+    @State private var fixing = false
     @State private var job: Task<Void, Never>?
     @FocusState private var focused: Bool
 
@@ -33,13 +34,16 @@ struct TranslateView: View {
         .overlay(alignment: .top) { toastView }
         .sheet(item: $picking) { side in
             LanguagePicker(selected: side == .from ? from : to) { choose($0, side) }
-                .environment(\.layoutDirection, .rightToLeft)
+                .environment(\.layoutDirection, UI.rtl ? .rightToLeft : .leftToRight)
         }
-        .sheet(isPresented: $showAds) { AdsView().environment(\.layoutDirection, .rightToLeft) }
+        .sheet(isPresented: $fixing) {
+            if let r = result { FixView(entry: r).environment(\.layoutDirection, UI.rtl ? .rightToLeft : .leftToRight) }
+        }
+        .sheet(isPresented: $showAds) { AdsView().environment(\.layoutDirection, UI.rtl ? .rightToLeft : .leftToRight) }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("تەمام") { focused = false }.font(.kurdeng(16, .medium))
+                Button(T("done")) { focused = false }.font(.kurdeng(16, .medium))
             }
         }
         .onAppear(perform: restore)
@@ -51,7 +55,7 @@ struct TranslateView: View {
         ZStack {
             VStack(spacing: 6) {
                 LogoCoin(size: 78)
-                Text("وەرگێرانا کوردی").font(.kurdeng(15, .medium)).foregroundStyle(Theme.mute)
+                Text(T("app.sub")).font(.kurdeng(15, .medium)).foregroundStyle(Theme.mute)
             }
             HStack {
                 Spacer()
@@ -61,7 +65,7 @@ struct TranslateView: View {
                             .font(.system(size: 20, weight: .medium)).foregroundStyle(.white)
                             .frame(width: 50, height: 50)
                             .background(Circle().fill(Theme.gradient))
-                        Text("فەرهەنگ").font(.kurdeng(13, .medium)).foregroundStyle(Theme.text)
+                        Text(T("words")).font(.kurdeng(13, .medium)).foregroundStyle(Theme.text)
                     }
                 }
                 .buttonStyle(Press())
@@ -81,17 +85,16 @@ struct TranslateView: View {
                         .background(Circle().fill(Theme.gradient))
                 }
                 .buttonStyle(Press())
-                .accessibilityLabel("گوهۆڕینا زمانان")
+                .accessibilityLabel(T("swap"))
                 langButton(.to)
             }
             input
             output
         }
         .padding(10)
-        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card))
+        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).shadow(color: .black.opacity(0.08), radius: 18, y: 8))
         .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
             .stroke(LinearGradient(colors: [Theme.green, Theme.line, Theme.sun], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
-        .shadow(color: .black.opacity(0.08), radius: 18, y: 8)
     }
 
     private func langButton(_ side: Side) -> some View {
@@ -111,30 +114,31 @@ struct TranslateView: View {
 
     private var input: some View {
         VStack(spacing: 8) {
-            TextField("", text: $text, prompt: Text("ل ڤێرە بنڤیسە").foregroundColor(Theme.mute), axis: .vertical)
+            TextField("", text: $text, prompt: Text(T("ph")).foregroundColor(Theme.mute), axis: .vertical)
                 .font(.kurdeng(20))
                 .foregroundStyle(Theme.text)
                 .lineLimit(4...9)
                 .focused($focused)
                 .multilineTextAlignment(.leading)
-                .environment(\.layoutDirection, rtl(text, fallback: Lang.of(from).isRTL) ? .rightToLeft : .leftToRight)
+                .environment(\.layoutDirection, rtl(text, fallback: UI.rtl) ? .rightToLeft : .leftToRight)
                 .onChange(of: text) { t in
                     if t.count > API.maxChars { text = String(t.prefix(API.maxChars)) }
+                    detect(t)
                 }
             HStack(spacing: 16) {
                 Text(verbatim: "\(text.count) / \(API.maxChars)")
                     .font(.system(size: 12)).foregroundStyle(Theme.mute)
                     .environment(\.layoutDirection, .leftToRight)
                 if text.isEmpty {
-                    icon("doc.on.clipboard", "پەیستکرن") { if let s = UIPasteboard.general.string { text = s } }
+                    icon("doc.on.clipboard", T("paste")) { if let s = UIPasteboard.general.string { text = s } }
                 } else {
-                    icon("xmark", "ژێبرن") { clear() }
+                    icon("xmark", T("clear")) { clear() }
                 }
                 Spacer()
                 Button(action: go) {
                     HStack(spacing: 8) {
                         if busy { ProgressView().tint(.white) } else { KMark().frame(width: 18, height: 20) }
-                        Text("وەرگێران").font(.kurdeng(16, .bold))
+                        Text(T("tab.tr")).font(.kurdeng(16, .bold))
                     }
                     .foregroundStyle(.white)
                     .padding(.horizontal, 20).frame(height: 46)
@@ -155,7 +159,7 @@ struct TranslateView: View {
                 } else if let result {
                     Text(result.result).foregroundStyle(Theme.text).textSelection(.enabled)
                 } else {
-                    Text(busy ? "وەرگێران بەردەوامە..." : "وەرگێران ل ڤێرە دیار دبیت").foregroundStyle(Theme.mute)
+                    Text(busy ? T("busy") : T("out")).foregroundStyle(Theme.mute)
                 }
             }
             .font(.kurdeng(21, .medium))
@@ -166,19 +170,20 @@ struct TranslateView: View {
 
             if let r = result, error == nil {
                 HStack(spacing: 22) {
-                    if Speaker.can(r.to) { icon("speaker.wave.2", "گوهداری") { Speaker.shared.say(r.result, r.to) } }
-                    icon("doc.on.doc", "کوپی بکە") {
+                    if Speaker.can(r.to) { icon("speaker.wave.2", T("listen")) { Speaker.shared.say(r.result, r.to) } }
+                    icon("doc.on.doc", T("copy")) {
                         UIPasteboard.general.string = r.result
-                        show("هاتە کوپیکرن")
+                        show(T("copied"))
                     }
                     ShareLink(item: r.result) {
                         Image(systemName: "square.and.arrow.up").font(.system(size: 18)).foregroundStyle(Theme.mute)
                     }
-                    .accessibilityLabel("پارڤەکرن")
-                    icon(store.isStarred(r.id) ? "star.fill" : "star", "دلخواز بکە", store.isStarred(r.id) ? .yellow : Theme.mute) {
+                    .accessibilityLabel(T("share"))
+                    icon(store.isStarred(r.id) ? "star.fill" : "star", T("star"), store.isStarred(r.id) ? .yellow : Theme.mute) {
                         store.toggleStar(r.id)
                     }
                     Spacer()
+                    icon("pencil", T("fix")) { fixing = true }
                 }
             }
         }
@@ -207,7 +212,7 @@ struct TranslateView: View {
 
     private var outputRTL: Bool {
         if error == nil, let r = result { return Lang.of(r.to).isRTL }
-        return true
+        return UI.rtl
     }
 
     private func rtl(_ s: String, fallback: Bool) -> Bool {
@@ -215,9 +220,21 @@ struct TranslateView: View {
         return fallback
     }
 
+    /// Typed Kurdish/Arabic letters while a Latin language is chosen, or the other way round: pick the right side.
+    private func detect(_ s: String) {
+        guard s.count >= 2, let u = s.unicodeScalars.first(where: { $0.properties.isAlphabetic }) else { return }
+        let arabic = (0x0600...0x08FF).contains(u.value), latin = u.value < 0x0250
+        let isRTL = Lang.of(from).isRTL
+        if arabic && !isRTL {
+            if Lang.of(to).isRTL { (from, to) = (to, from) } else { from = "badini" }
+        } else if latin && isRTL {
+            if Lang.of(to).id.hasSuffix("_Latn") { (from, to) = (to, from) } else { from = "eng_Latn" }
+        }
+    }
+
     private func go() {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty else { show("تێکستەکی بنڤیسە"); return }
+        guard !t.isEmpty else { show(T("empty")); return }
         focused = false
         Haptic.tap()
         busy = true; error = nil; result = nil
@@ -281,7 +298,6 @@ struct LogoCoin: View {
         Image("Logo").resizable().scaledToFill()
             .frame(width: size, height: size)
             .clipShape(Circle())
-            .overlay(Circle().stroke(Color(red: 0.25, green: 0.31, blue: 0.38), lineWidth: 2))
             .shadow(color: .black.opacity(0.25), radius: 8, y: 5)
             .rotation3DEffect(.degrees(turn ? 0 : -180), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
             .onAppear { withAnimation(.spring(response: 1.1, dampingFraction: 0.7)) { turn = true } }
@@ -299,12 +315,12 @@ struct AdBox: View {
                     .frame(width: 42, height: 42)
                     .background(Circle().fill(.white.opacity(0.1)))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("ریکلاما تە ل ڤێرە").font(.kurdeng(16, .bold))
-                    Text("کارێ خو بگەهینە هەمی بکارئینەرێن Kurdeng.").font(.kurdeng(12)).opacity(0.85)
+                    Text(T("ad.t")).font(.kurdeng(16, .bold))
+                    Text(T("ad.s")).font(.kurdeng(12)).opacity(0.85)
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                Text("زێدەتر").font(.kurdeng(13, .medium)).foregroundStyle(Theme.deep)
+                Text(T("more")).font(.kurdeng(13, .medium)).foregroundStyle(Theme.deep)
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(Capsule().fill(.white))
             }
@@ -352,7 +368,7 @@ struct LanguagePicker: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TextField("", text: $q, prompt: Text("لێگەڕیان...").foregroundColor(Theme.mute))
+            TextField("", text: $q, prompt: Text(T("find")).foregroundColor(Theme.mute))
                 .font(.kurdeng(17)).padding(13)
                 .background(RoundedRectangle(cornerRadius: 16).fill(Theme.soft))
                 .padding(16)
@@ -381,5 +397,48 @@ struct LanguagePicker: View {
         .background(Theme.bg.ignoresSafeArea())
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+    }
+}
+
+/// A better translation, sent to the Kurdeng team by e-mail.
+struct FixView: View {
+    let entry: Entry
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @State private var text = ""
+    @State private var note: String?
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Text(T("fix.t")).font(.kurdeng(20, .bold)).foregroundStyle(Theme.text).padding(.top, 28)
+            Text(T("fix.s")).font(.kurdeng(14)).foregroundStyle(Theme.mute).multilineTextAlignment(.center)
+            Text(entry.source).font(.kurdeng(15)).foregroundStyle(Theme.mute).lineLimit(3)
+            TextField("", text: $text, axis: .vertical).lineLimit(3...6)
+                .font(.kurdeng(18)).foregroundStyle(Theme.text).padding(14)
+                .background(RoundedRectangle(cornerRadius: 18).fill(Theme.soft))
+            if let note { Text(note).font(.kurdeng(13)).foregroundStyle(Theme.green) }
+            Button(action: send) {
+                Text(T("send")).font(.kurdeng(17, .bold)).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 50).background(Capsule().fill(Theme.gradient))
+            }
+            .buttonStyle(Press())
+            .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            Spacer()
+        }
+        .padding(.horizontal, 22)
+        .background(Theme.bg.ignoresSafeArea())
+        .presentationDetents([.medium, .large])
+        .onAppear { text = entry.result }
+    }
+
+    private func send() {
+        let body = "\(entry.from) > \(entry.to)\n\n\(entry.source)\n\n- \(entry.result)\n+ \(text)"
+        var c = URLComponents()
+        c.scheme = "mailto"; c.path = "kurdingair@gmail.com"
+        c.queryItems = [URLQueryItem(name: "subject", value: "Kurdeng correction"), URLQueryItem(name: "body", value: body)]
+        guard let url = c.url else { return }
+        openURL(url) { ok in
+            if ok { dismiss() } else { UIPasteboard.general.string = body; note = T("nomail") }
+        }
     }
 }

@@ -31,48 +31,60 @@ struct MenuView: View {
     @Binding var tab: Tab
     @Binding var showWords: Bool
     @AppStorage("dark") private var dark = false
+    @AppStorage("ui") private var ui = 0
     @State private var list: ListKind?
     @State private var showAds = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("مینو").font(.kurdeng(26, .bold)).foregroundStyle(Theme.text)
+                Text(T("tab.menu")).font(.kurdeng(26, .bold)).foregroundStyle(Theme.text)
                 Card {
-                    Button { showWords = true } label: { Row(icon: "text.book.closed", title: "فەرهەنگ") }
+                    Button { showWords = true } label: { Row(icon: "text.book.closed", title: T("words")) }
                     Divider()
-                    Button { list = .history } label: { Row(icon: "clock.arrow.circlepath", title: "دیروک") }
+                    Button { list = .history } label: { Row(icon: "clock.arrow.circlepath", title: T("hist")) }
                     Divider()
-                    Button { list = .starred } label: { Row(icon: "star", title: "دلخواز") }
+                    Button { list = .starred } label: { Row(icon: "star", title: T("star")) }
                 }
                 Card {
+                    HStack(spacing: 14) {
+                        Image(systemName: "globe").font(.system(size: 17, weight: .medium)).foregroundStyle(Theme.green).frame(width: 26)
+                        Text(T("lang")).font(.kurdeng(16, .medium)).foregroundStyle(Theme.text)
+                        Spacer()
+                        Picker("", selection: $ui) {
+                            ForEach(0..<UI.names.count, id: \.self) { Text(UI.names[$0]).tag($0) }
+                        }
+                        .labelsHidden()
+                    }
+                    .padding(.horizontal, 16).frame(height: 52)
+                    Divider()
                     Toggle(isOn: $dark) {
                         HStack(spacing: 14) {
                             Image(systemName: "moon").font(.system(size: 17, weight: .medium)).foregroundStyle(Theme.green).frame(width: 26)
-                            Text("دوخێ تاری").font(.kurdeng(16, .medium)).foregroundStyle(Theme.text)
+                            Text(T("dark")).font(.kurdeng(16, .medium)).foregroundStyle(Theme.text)
                         }
                     }
                     .padding(.horizontal, 16).frame(height: 52)
                     Divider()
-                    Button { showAds = true } label: { Row(icon: "megaphone", title: "ریکلام ل سەر Kurdeng") }
+                    Button { showAds = true } label: { Row(icon: "megaphone", title: T("ads")) }
                     Divider()
                     link("camera", "Instagram", "https://www.instagram.com/kurdeng.web", "@kurdeng.web")
                 }
                 Card {
-                    link("lock.shield", "سیاسەتا نهێنیێ", site + "/privacy")
+                    link("lock.shield", T("priv"), site + "/privacy")
                     Divider()
-                    link("doc.text", "مەرجێن بکارئینانێ", site + "/terms")
+                    link("doc.text", T("terms"), site + "/terms")
                     Divider()
-                    link("info.circle", "دەربارەی Kurdeng", site + "/about")
+                    link("info.circle", T("about"), site + "/about")
                 }
             }
             .buttonStyle(Press())
             .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 120)
         }
         .sheet(item: $list) { kind in
-            EntryList(kind: kind) { tab = .translate }.environment(\.layoutDirection, .rightToLeft)
+            EntryList(kind: kind) { tab = .translate }.environment(\.layoutDirection, UI.rtl ? .rightToLeft : .leftToRight)
         }
-        .sheet(isPresented: $showAds) { AdsView().environment(\.layoutDirection, .rightToLeft) }
+        .sheet(isPresented: $showAds) { AdsView().environment(\.layoutDirection, UI.rtl ? .rightToLeft : .leftToRight) }
     }
 
     private func link(_ icon: String, _ title: String, _ url: String, _ detail: String? = nil) -> some View {
@@ -94,17 +106,17 @@ struct EntryList: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text(kind == .history ? "دیروک" : "دلخواز").font(.kurdeng(22, .bold)).foregroundStyle(Theme.text)
+                Text(kind == .history ? T("hist") : T("star")).font(.kurdeng(22, .bold)).foregroundStyle(Theme.text)
                 Spacer()
                 if kind == .history && !items.isEmpty {
-                    Button("ژێبرن") { confirm = true }.font(.kurdeng(15, .medium)).foregroundStyle(.red)
+                    Button(T("clear")) { confirm = true }.font(.kurdeng(15, .medium)).foregroundStyle(.red)
                 }
             }
             .padding(20)
             if items.isEmpty {
                 Spacer()
                 Image(systemName: kind == .history ? "clock" : "star").font(.system(size: 38)).foregroundStyle(Theme.mute)
-                Text("هێشتا چ تشت ل ڤێرە نینە").font(.kurdeng(16)).foregroundStyle(Theme.mute).padding(.top, 12)
+                Text(T("none")).font(.kurdeng(16)).foregroundStyle(Theme.mute).padding(.top, 12)
                 Spacer()
             } else {
                 List {
@@ -130,9 +142,9 @@ struct EntryList: View {
         .frame(maxWidth: .infinity)
         .background(Theme.bg.ignoresSafeArea())
         .presentationDragIndicator(.visible)
-        .confirmationDialog("دیروک هەمی بهێتە ژێبرن؟ دلخواز دێ مینن.", isPresented: $confirm, titleVisibility: .visible) {
-            Button("ژێبرن", role: .destructive) { store.clearHistory() }
-            Button("نەخێر", role: .cancel) {}
+        .confirmationDialog(T("wipe"), isPresented: $confirm, titleVisibility: .visible) {
+            Button(T("clear"), role: .destructive) { store.clearHistory() }
+            Button(T("no"), role: .cancel) {}
         }
     }
 }
@@ -141,11 +153,11 @@ struct AdsView: View {
     var body: some View {
         VStack(spacing: 18) {
             Image(systemName: "megaphone").font(.system(size: 40)).foregroundStyle(Theme.green).padding(.top, 34)
-            Text("ریکلامێ خو ل سەر Kurdeng بکە").font(.kurdeng(21, .bold)).foregroundStyle(Theme.text)
-            Text("دوکان، کومپانی یان پەیجا خو نیشا خەلکێ کوردستانێ بدە.")
+            Text(T("ads.t")).font(.kurdeng(21, .bold)).foregroundStyle(Theme.text)
+            Text(T("ads.s"))
                 .font(.kurdeng(16)).foregroundStyle(Theme.mute).multilineTextAlignment(.center)
             Link(destination: URL(string: "https://t.me/birhatkrd")!) {
-                Label("ل تێلێگرامێ بنڤیسە بو مە", systemImage: "paperplane.fill")
+                Label(T("ads.b"), systemImage: "paperplane.fill")
                     .font(.kurdeng(16, .bold)).foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .background(Capsule().fill(Theme.gradient))
@@ -169,13 +181,13 @@ struct ProfileView: View {
         ScrollView {
             VStack(spacing: 18) {
                 Image(systemName: "person.crop.circle.fill").font(.system(size: 84)).foregroundStyle(Theme.green).padding(.top, 24)
-                TextField("", text: $name, prompt: Text("ناڤێ خو بنڤیسە").foregroundColor(Theme.mute))
+                TextField("", text: $name, prompt: Text(T("name")).foregroundColor(Theme.mute))
                     .font(.kurdeng(21, .bold)).foregroundStyle(Theme.text).multilineTextAlignment(.center)
                 HStack(spacing: 12) {
-                    stat(store.entries.count, "وەرگێران")
-                    stat(store.starred.count, "دلخواز")
+                    stat(store.entries.count, T("tab.tr"))
+                    stat(store.starred.count, T("star"))
                 }
-                Text("ناڤ، دیروک و دلخواز بتنێ ل سەر موبایلا تە دهێنە پاراستن.")
+                Text(T("local"))
                     .font(.kurdeng(13)).foregroundStyle(Theme.mute).multilineTextAlignment(.center)
             }
             .padding(.horizontal, 16).padding(.bottom, 120)

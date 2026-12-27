@@ -26,11 +26,11 @@ extension UIColor {
     }
 }
 
-enum FontStyleName: String { case regular = "Regular", medium = "Medium", bold = "Bold" }
+enum FontStyleName: String { case thin = "040", light = "041", regular = "044", medium = "042", bold = "043" }
 
 extension Font {
     static func kurdeng(_ size: CGFloat, _ weight: FontStyleName = .regular) -> Font {
-        .custom("Vazirmatn-" + weight.rawValue, size: size)
+        .custom("Rabar_" + weight.rawValue, size: size)
     }
 }
 
@@ -89,6 +89,41 @@ struct FlagView: View {
             .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color.black.opacity(0.08)))
         } else {
             Text(lang.flag).font(.system(size: 19))
+        }
+    }
+}
+
+/// Slow silk waves behind the pages, as on the website.
+struct Silk: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var still
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 20, paused: still)) { tl in
+            Canvas { ctx, size in
+                let t = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600) * 0.12
+                let strength = scheme == .dark ? 0.16 : 0.10
+                band(ctx, size, t, 0.42, scheme == .dark ? .white : Theme.green, strength * 0.7, 0)
+                band(ctx, size, t * 0.8, 0.60, Color(red: 0.80, green: 0.62, blue: 0.24), strength, 2.4)
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func band(_ ctx: GraphicsContext, _ size: CGSize, _ t: Double, _ y: Double, _ color: Color, _ alpha: Double, _ phase: Double) {
+        for i in 0..<26 {
+            let k = Double(i) / 25
+            var p = Path()
+            var x = 0.0
+            while x <= 1.001 {
+                let twist = sin(x * 3.6 + t + phase)
+                let yy = y + 0.09 * sin(x * 4.4 + t * 1.3 + phase) + (k - 0.5) * 0.26 * twist
+                let pt = CGPoint(x: x * size.width, y: yy * size.height)
+                if x == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+                x += 0.05
+            }
+            ctx.stroke(p, with: .color(color.opacity(alpha)), lineWidth: 0.6)
         }
     }
 }
