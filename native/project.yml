@@ -1,0 +1,38 @@
+name: Kurdeng
+options:
+  bundleIdPrefix: com.kurdeng
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Kurdeng:
+    type: application
+    platform: iOS
+    sources: [Kurdeng]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kurdeng.app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Kurdeng/Info.plist
+      properties:
+        CFBundleDisplayName: Kurdeng
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: LaunchBG
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIAppFonts: [Vazirmatn-Regular.ttf, Vazirmatn-Medium.ttf, Vazirmatn-Bold.ttf]
+schemes:
+  Kurdeng:
+    build:
+      targets:
+        Kurdeng: all
+    archive:
+      config: Release

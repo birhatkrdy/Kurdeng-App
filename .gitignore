@@ -1,3 +1,8 @@
 node_modules/
 ios/
 android/
+
+native/build/
+native/*.xcodeproj/
+native/Payload/
+out/

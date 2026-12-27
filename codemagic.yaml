@@ -1,38 +1,69 @@
 workflows:
+  ios-test:
+    name: Kurdeng iOS test (no Apple account needed)
+    max_build_duration: 40
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Create Xcode project
+        script: |
+          which xcodegen || brew install xcodegen
+          cd native && xcodegen generate
+      - name: Build for simulator
+        script: |
+          set -o pipefail
+          cd native
+          xcodebuild -project Kurdeng.xcodeproj -scheme Kurdeng -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | xcbeautify
+          mkdir -p ../out
+          ditto -c -k --keepParent build/Build/Products/Release-iphonesimulator/Kurdeng.app ../out/Kurdeng-simulator.zip
+      - name: Build for iPhone (unsigned)
+        script: |
+          set -o pipefail
+          cd native
+          xcodebuild -project Kurdeng.xcodeproj -scheme Kurdeng -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | xcbeautify
+          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/Kurdeng.app Payload/
+          zip -qry ../out/Kurdeng-unsigned.ipa Payload
+      - name: Screenshots
+        ignore_failure: true
+        script: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot $UDID && xcrun simctl bootstatus $UDID
+          xcrun simctl install $UDID native/build/Build/Products/Release-iphonesimulator/Kurdeng.app
+          shot() { n=$1; shift; xcrun simctl terminate $UDID com.kurdeng.app || true; xcrun simctl launch $UDID com.kurdeng.app "$@"; sleep 14; xcrun simctl io $UDID screenshot out/$n.png; }
+          shot 1-home
+          shot 2-translate -demoText "How are you today?"
+          shot 3-dark -dark YES -demoText "The children are playing outside."
+          shot 4-words -startWords YES -demoWord book
+          shot 5-menu -startTab menu
+          shot 6-profile -startTab profile
+    artifacts:
+      - out/*
+
   ios-release:
-    name: Kurdeng iOS
+    name: Kurdeng iOS (App Store)
     max_build_duration: 60
     instance_type: mac_mini_m2
     integrations:
       app_store_connect: Kurdeng Key
     environment:
-      node: 24
       xcode: latest
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.kurdeng.app
     scripts:
-      - name: Install
-        script: npm install
-      - name: Create iOS project
+      - name: Create Xcode project
         script: |
-          npx cap add ios
-          npx capacitor-assets generate --ios
-          npx cap sync ios
-      - name: App settings
-        script: |
-          PLIST=ios/App/App/Info.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Kurdeng" $PLIST || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Kurdeng" $PLIST
-          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" $PLIST || true
-          /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" $PLIST || true
-          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations array" $PLIST
-          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" $PLIST
-          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" ios/App/App.xcodeproj/project.pbxproj
-          sed -i '' "s/MARKETING_VERSION = [0-9.]*;/MARKETING_VERSION = 1.0;/g" ios/App/App.xcodeproj/project.pbxproj
+          which xcodegen || brew install xcodegen
+          cd native
+          sed -i '' "s/CURRENT_PROJECT_VERSION: .*/CURRENT_PROJECT_VERSION: \"$BUILD_NUMBER\"/" project.yml
+          xcodegen generate
       - name: Signing
-        script: xcode-project use-profiles --project ios/App/App.xcodeproj
+        script: xcode-project use-profiles --project native/Kurdeng.xcodeproj
       - name: Build
-        script: xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+        script: xcode-project build-ipa --project native/Kurdeng.xcodeproj --scheme Kurdeng
     artifacts:
       - build/ios/ipa/*.ipa
     publishing:
