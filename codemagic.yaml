@@ -12,15 +12,16 @@ workflows:
           cd native && xcodegen generate
       - name: Build for simulator
         script: |
-          set -o pipefail
+          set -eo pipefail
           cd native
           xcodebuild -project Kurdeng.xcodeproj -scheme Kurdeng -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | xcbeautify
           mkdir -p ../out
+          test -f build/Build/Products/Release-iphonesimulator/Kurdeng.app/Kurdeng
           ditto -c -k --keepParent build/Build/Products/Release-iphonesimulator/Kurdeng.app ../out/Kurdeng-simulator.zip
       - name: Build for iPhone (unsigned)
         script: |
-          set -o pipefail
+          set -eo pipefail
           cd native
           xcodebuild -project Kurdeng.xcodeproj -scheme Kurdeng -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | xcbeautify
@@ -29,7 +30,7 @@ workflows:
       - name: Screenshots
         ignore_failure: true
         script: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,re,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if re.fullmatch(r'iPhone [0-9]+( Pro)?', x['name'])][-1])")
           xcrun simctl boot $UDID && xcrun simctl bootstatus $UDID
           xcrun simctl install $UDID native/build/Build/Products/Release-iphonesimulator/Kurdeng.app
           shot() { n=$1; shift; xcrun simctl terminate $UDID com.kurdeng.app || true; xcrun simctl launch $UDID com.kurdeng.app "$@"; sleep 14; xcrun simctl io $UDID screenshot out/$n.png; }

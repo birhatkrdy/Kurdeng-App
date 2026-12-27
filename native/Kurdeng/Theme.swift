@@ -26,10 +26,10 @@ extension UIColor {
     }
 }
 
-enum Weight: String { case regular = "Regular", medium = "Medium", bold = "Bold" }
+enum FontStyleName: String { case regular = "Regular", medium = "Medium", bold = "Bold" }
 
 extension Font {
-    static func kurdeng(_ size: CGFloat, _ weight: Weight = .regular) -> Font {
+    static func kurdeng(_ size: CGFloat, _ weight: FontStyleName = .regular) -> Font {
         .custom("Vazirmatn-" + weight.rawValue, size: size)
     }
 }
