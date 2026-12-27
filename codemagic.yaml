@@ -27,20 +27,8 @@ workflows:
             -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | xcbeautify
           mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/Kurdeng.app Payload/
           zip -qry ../out/Kurdeng-unsigned.ipa Payload
-      - name: Screenshots
-        ignore_failure: true
-        script: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,re,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if re.fullmatch(r'iPhone [0-9]+( Pro)?', x['name'])][-1])")
-          xcrun simctl boot $UDID && xcrun simctl bootstatus $UDID
-          xcrun simctl install $UDID native/build/Build/Products/Release-iphonesimulator/Kurdeng.app
-          shot() { n=$1; shift; xcrun simctl terminate $UDID com.kurdeng.app || true; xcrun simctl launch $UDID com.kurdeng.app "$@"; sleep 14; xcrun simctl io $UDID screenshot out/$n.png; }
-          shot 1-home
-          shot 2-translate -demoText "How are you today?"
-          shot 3-dark -dark YES -demoText "The children are playing outside."
-          shot 4-words -startWords YES -demoWord book
-          shot 5-menu -startTab menu
-          shot 6-profile -startTab profile
     artifacts:
+      - native/build/Build/Products/Release-iphonesimulator/Kurdeng.app
       - out/*
 
   ios-release:
